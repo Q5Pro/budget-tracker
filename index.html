@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget Tracker</title>
+<!-- Made in discord.gg/codeshare · astra-dev.com.tr -->
+<style>
+  :root{--bg:#1e1e2e;--surface:#313244;--overlay:#45475a;--text:#cdd6f4;--subtext:#a6adc8;--accent:#89b4fa;--green:#a6e3a1;--red:#f38ba8;--yellow:#f9e2af;--mauve:#cba6f7;--r:10px;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding:24px 16px;}
+  h1{font-size:1.4rem;font-weight:700;color:var(--accent);margin-bottom:20px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;max-width:800px;margin:0 auto 20px;}
+  @media(max-width:600px){.grid{grid-template-columns:1fr;}}
+  .stat{background:var(--surface);border-radius:var(--r);padding:16px 20px;}
+  .stat-label{font-size:0.75rem;text-transform:uppercase;letter-spacing:1px;color:var(--subtext);margin-bottom:6px;}
+  .stat-val{font-size:1.8rem;font-weight:700;font-family:monospace;}
+  .income{color:var(--green);}
+  .expense{color:var(--red);}
+  .balance.pos{color:var(--green);}
+  .balance.neg{color:var(--red);}
+  .main{max-width:800px;margin:0 auto;display:grid;grid-template-columns:1fr 1.6fr;gap:16px;}
+  @media(max-width:600px){.main{grid-template-columns:1fr;}}
+  .card{background:var(--surface);border-radius:var(--r);padding:20px;}
+  .card h2{font-size:0.8rem;text-transform:uppercase;letter-spacing:1px;color:var(--subtext);margin-bottom:14px;}
+  label{font-size:0.82rem;color:var(--subtext);display:block;margin-bottom:3px;}
+  input,select{width:100%;background:var(--overlay);border:none;border-radius:6px;padding:9px 10px;color:var(--text);font-size:0.9rem;outline:none;margin-bottom:10px;}
+  input:focus,select:focus{outline:2px solid var(--accent);}
+  .radio-group{display:flex;gap:8px;margin-bottom:12px;}
+  .radio-group label{cursor:pointer;padding:7px 14px;border-radius:6px;border:2px solid var(--overlay);font-size:0.85rem;color:var(--subtext);flex:1;text-align:center;}
+  .radio-group input[type=radio]{display:none;}
+  .radio-group input[type=radio]:checked+label.inc{border-color:var(--green);color:var(--green);background:rgba(166,227,161,0.1);}
+  .radio-group input[type=radio]:checked+label.exp{border-color:var(--red);color:var(--red);background:rgba(243,139,168,0.1);}
+  .btn{width:100%;background:var(--accent);border:none;border-radius:8px;padding:10px;color:var(--bg);font-size:0.95rem;font-weight:700;cursor:pointer;transition:opacity 0.15s;}
+  .btn:hover{opacity:0.85;}
+  .tx-list{max-height:400px;overflow-y:auto;}
+  .tx{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--overlay);font-size:0.9rem;}
+  .tx:last-child{border-bottom:none;}
+  .tx-left{display:flex;flex-direction:column;gap:2px;}
+  .tx-desc{font-weight:600;}
+  .tx-meta{font-size:0.75rem;color:var(--subtext);}
+  .tx-amt{font-weight:700;font-family:monospace;}
+  .tx-amt.inc{color:var(--green);}
+  .tx-amt.exp{color:var(--red);}
+  .tx-del{background:none;border:none;color:var(--subtext);cursor:pointer;font-size:0.85rem;padding:4px 8px;border-radius:4px;}
+  .tx-del:hover{color:var(--red);}
+  .cats{margin-top:14px;}
+  .cat-row{display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:6px;align-items:center;}
+  .cat-bar-wrap{width:100%;height:6px;background:var(--overlay);border-radius:3px;margin-bottom:10px;}
+  .cat-bar{height:6px;border-radius:3px;background:var(--accent);transition:width 0.3s;}
+  .empty{color:var(--subtext);font-size:0.9rem;text-align:center;padding:20px 0;}
+  .filters{display:flex;gap:8px;margin-bottom:12px;}
+  .filter-btn{background:var(--overlay);border:none;border-radius:6px;padding:5px 12px;color:var(--subtext);cursor:pointer;font-size:0.8rem;}
+  .filter-btn.active{background:var(--accent);color:var(--bg);}
+</style>
+</head>
+<body>
+<h1>💰 Budget Tracker</h1>
+
+<div class="grid">
+  <div class="stat">
+    <div class="stat-label">Income</div>
+    <div class="stat-val income" id="total-income">$0.00</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Expenses</div>
+    <div class="stat-val expense" id="total-expense">$0.00</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Balance</div>
+    <div class="stat-val balance" id="total-balance">$0.00</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="card">
+    <h2>Add Transaction</h2>
+    <div class="radio-group">
+      <input type="radio" name="type" id="type-inc" value="income" checked>
+      <label for="type-inc" class="inc">+ Income</label>
+      <input type="radio" name="type" id="type-exp" value="expense">
+      <label for="type-exp" class="exp">− Expense</label>
+    </div>
+    <label>Description</label>
+    <input type="text" id="desc" placeholder="e.g. Salary, Groceries">
+    <label>Amount ($)</label>
+    <input type="number" id="amount" placeholder="0.00" min="0.01" step="0.01">
+    <label>Category</label>
+    <select id="category">
+      <option value="Food">🍔 Food</option>
+      <option value="Transport">🚗 Transport</option>
+      <option value="Housing">🏠 Housing</option>
+      <option value="Health">💊 Health</option>
+      <option value="Entertainment">🎮 Entertainment</option>
+      <option value="Shopping">🛍 Shopping</option>
+      <option value="Salary">💼 Salary</option>
+      <option value="Savings">💰 Savings</option>
+      <option value="Other">📦 Other</option>
+    </select>
+    <label>Date</label>
+    <input type="date" id="date">
+    <button class="btn" onclick="addTx()">Add Transaction</button>
+
+    <div class="cats" id="cat-breakdown"></div>
+  </div>
+
+  <div class="card">
+    <h2>Transactions</h2>
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">All</button>
+      <button class="filter-btn" data-filter="income" onclick="setFilter('income',this)">Income</button>
+      <button class="filter-btn" data-filter="expense" onclick="setFilter('expense',this)">Expense</button>
+    </div>
+    <div class="tx-list" id="tx-list"></div>
+  </div>
+</div>
+
+<script>
+let txs = [];
+let filter = 'all';
+
+try { txs = JSON.parse(localStorage.getItem('budget-txs') || '[]'); } catch(e){}
+
+// Set today's date
+document.getElementById('date').valueAsDate = new Date();
+
+function save() {
+  try { localStorage.setItem('budget-txs', JSON.stringify(txs)); } catch(e){}
+}
+
+function fmt(n) {
+  return '$' + Math.abs(n).toFixed(2);
+}
+
+function addTx() {
+  const desc = document.getElementById('desc').value.trim();
+  const amount = parseFloat(document.getElementById('amount').value);
+  const type = document.querySelector('input[name=type]:checked').value;
+  const category = document.getElementById('category').value;
+  const date = document.getElementById('date').value;
+
+  if(!desc){ alert('Please enter a description.'); return; }
+  if(!amount || amount <= 0){ alert('Please enter a valid amount.'); return; }
+
+  txs.unshift({ id: Date.now(), desc, amount, type, category, date: date || new Date().toISOString().slice(0,10) });
+  save();
+  document.getElementById('desc').value = '';
+  document.getElementById('amount').value = '';
+  render();
+}
+
+function deleteTx(id) {
+  txs = txs.filter(t => t.id !== id);
+  save();
+  render();
+}
+
+function setFilter(f, btn) {
+  filter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function render() {
+  const income = txs.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const expense = txs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const balance = income - expense;
+
+  document.getElementById('total-income').textContent = fmt(income);
+  document.getElementById('total-expense').textContent = fmt(expense);
+  const balEl = document.getElementById('total-balance');
+  balEl.textContent = (balance < 0 ? '-' : '') + fmt(balance);
+  balEl.className = 'stat-val balance ' + (balance >= 0 ? 'pos' : 'neg');
+
+  // Filter
+  const visible = filter === 'all' ? txs : txs.filter(t=>t.type===filter);
+
+  const list = document.getElementById('tx-list');
+  if(!visible.length) {
+    list.innerHTML = '<div class="empty">No transactions yet.</div>';
+  } else {
+    list.innerHTML = visible.map(t => `
+      <div class="tx">
+        <div class="tx-left">
+          <span class="tx-desc">${t.desc}</span>
+          <span class="tx-meta">${t.category} · ${t.date}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="tx-amt ${t.type==='income'?'inc':'exp'}">${t.type==='income'?'+':'-'}${fmt(t.amount)}</span>
+          <button class="tx-del" onclick="deleteTx(${t.id})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Category breakdown (expenses)
+  const catMap = {};
+  txs.filter(t=>t.type==='expense').forEach(t=>{
+    catMap[t.category] = (catMap[t.category]||0)+t.amount;
+  });
+  const catEntries = Object.entries(catMap).sort((a,b)=>b[1]-a[1]);
+  const cb = document.getElementById('cat-breakdown');
+  if(!catEntries.length) { cb.innerHTML=''; return; }
+  cb.innerHTML = '<h2 style="margin-bottom:10px;">Expense by Category</h2>' +
+    catEntries.map(([cat,amt])=>{
+      const pct = expense > 0 ? (amt/expense*100).toFixed(0) : 0;
+      return `<div class="cat-row"><span>${cat}</span><span>${fmt(amt)} <span style="color:var(--subtext)">${pct}%</span></span></div>
+        <div class="cat-bar-wrap"><div class="cat-bar" style="width:${pct}%"></div></div>`;
+    }).join('');
+}
+
+render();
+</script>
+</body>
+</html>
